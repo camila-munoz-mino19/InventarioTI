@@ -1,6 +1,9 @@
 
 package com.example.inventarioti.screens
 
+import android.os.Handler
+import android.os.Looper
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -28,6 +31,11 @@ import com.example.inventarioti.ui.theme.LavandaSuave
 import com.example.inventarioti.ui.theme.MoradoBoton
 import com.example.inventarioti.ui.theme.MoradoPrincipal
 import com.example.inventarioti.ui.theme.TextoMorado
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import java.net.URL
 
 @Composable
 fun PantallaApiProductos(onVolver: () -> Unit) {
@@ -41,180 +49,287 @@ fun PantallaApiProductos(onVolver: () -> Unit) {
     }
 
     var mensaje by remember {
-        mutableStateOf("Ingresa tu clave para consultar AWS")
+        mutableStateOf("Selecciona una API para consultar productos")
     }
 
     var cargando by remember {
         mutableStateOf(false)
     }
 
+    var origen by remember {
+        mutableStateOf("")
+    }
+
+    BackHandler {
+        onVolver()
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(FondoClaro)
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(16.dp)
     ) {
 
-        Text(
-            text = "Productos desde AWS",
-            style = MaterialTheme.typography.headlineSmall,
-            color = MoradoPrincipal
-        )
-
-        Text(
-            text = "Consulta de productos almacenados en Amazon DynamoDB",
-            style = MaterialTheme.typography.bodyMedium,
-            color = TextoMorado
-        )
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = LavandaSuave
-            )
-        ) {
-
-            Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-
-                Text(
-                    text = "Conexión con AWS",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MoradoPrincipal
-                )
-
-                Text(
-                    text = "Consulta el inventario almacenado en la nube mediante nuestra API REST.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextoMorado
-                )
-
-                OutlinedTextField(
-                    value = clave,
-                    onValueChange = {
-                        clave = it
-                    },
-                    label = {
-                        Text("Clave de acceso AWS")
-                    },
-                    placeholder = {
-                        Text("Ingresa tu clave")
-                    },
-                    visualTransformation = PasswordVisualTransformation(),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MoradoPrincipal,
-                        focusedLabelColor = MoradoPrincipal
-                    )
-                )
-
-                Text(
-                    text = "La clave se utiliza para realizar la consulta y no se guarda en el teléfono.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextoMorado
-                )
-
-                Button(
-                    onClick = {
-
-                        if (clave.isBlank()) {
-
-                            mensaje = "Debes ingresar la clave de acceso"
-
-                        } else {
-
-                            cargando = true
-                            mensaje = "Consultando productos en AWS..."
-                            productos = emptyList()
-
-                            ApiProductos.consultarProductos(
-                                clave = clave
-                            ) { lista, error ->
-
-                                cargando = false
-                                productos = lista
-
-                                mensaje = when {
-                                    error != null -> error
-                                    lista.isEmpty() -> "No se encontraron productos en AWS"
-                                    else -> "Productos encontrados: ${lista.size}"
-                                }
-                            }
-                        }
-                    },
-                    enabled = !cargando,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MoradoBoton,
-                        contentColor = Color.White
-                    )
-                ) {
-
-                    Text(
-                        text = if (cargando) {
-                            "Consultando AWS..."
-                        } else {
-                            "Consultar productos AWS"
-                        },
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                }
-            }
-        }
-
-        if (cargando) {
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center
-            ) {
-
-                CircularProgressIndicator(
-                    color = MoradoBoton
-                )
-            }
-        }
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = Lavanda
-            )
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
 
             Text(
-                text = mensaje,
-                modifier = Modifier.padding(16.dp),
+                text = "Consulta de productos",
+                style = MaterialTheme.typography.headlineSmall,
+                color = MoradoPrincipal
+            )
+
+            Text(
+                text = "Consulta productos desde AWS o una API externa",
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextoMorado
             )
-        }
 
-        if (productos.isNotEmpty()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = LavandaSuave
+                )
+            ) {
 
-            Text(
-                text = "Productos almacenados en AWS",
-                style = MaterialTheme.typography.titleLarge,
-                color = MoradoPrincipal
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+
+                    Text(
+                        text = "Nuestra API de AWS",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MoradoPrincipal
+                    )
+
+                    Text(
+                        text = "Consulta los productos almacenados en DynamoDB.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextoMorado
+                    )
+
+                    OutlinedTextField(
+                        value = clave,
+                        onValueChange = {
+                            clave = it
+                        },
+                        label = {
+                            Text("Clave de acceso AWS")
+                        },
+                        placeholder = {
+                            Text("Ingresa tu clave")
+                        },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MoradoPrincipal,
+                            focusedLabelColor = MoradoPrincipal
+                        )
+                    )
+
+                    Button(
+                        onClick = {
+
+                            if (clave.isBlank()) {
+
+                                productos = emptyList()
+                                mensaje = "Debes ingresar la clave de AWS"
+
+                            } else {
+
+                                cargando = true
+                                productos = emptyList()
+                                origen = "AWS"
+                                mensaje = "Consultando productos AWS..."
+
+                                ApiProductos.consultarProductos(
+                                    clave = clave
+                                ) { lista, error ->
+
+                                    cargando = false
+
+                                    productos = if (error == null) {
+                                        lista
+                                    } else {
+                                        emptyList()
+                                    }
+
+                                    mensaje = when {
+
+                                        error != null -> error
+
+                                        lista.isEmpty() ->
+                                            "No hay productos en AWS"
+
+                                        else ->
+                                            "Productos encontrados en AWS: ${lista.size}"
+                                    }
+                                }
+                            }
+                        },
+                        enabled = !cargando,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(54.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MoradoBoton,
+                            contentColor = Color.White
+                        )
+                    ) {
+
+                        Text(
+                            text = if (cargando && origen == "AWS") {
+                                "Consultando AWS..."
+                            } else {
+                                "Consultar productos AWS"
+                            },
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                }
+            }
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = LavandaSuave
+                )
+            ) {
+
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+
+                    Text(
+                        text = "API externa DummyJSON",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MoradoPrincipal
+                    )
+
+                    Text(
+                        text = "Consulta productos desde una API pública sin contraseña. Estos datos no modifican nuestro inventario.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextoMorado
+                    )
+
+                    Button(
+                        onClick = {
+
+                            cargando = true
+                            productos = emptyList()
+                            origen = "DummyJSON"
+                            mensaje = "Consultando API externa..."
+
+                            consultarProductosExternos { lista, error ->
+
+                                cargando = false
+
+                                productos = if (error == null) {
+                                    lista
+                                } else {
+                                    emptyList()
+                                }
+
+                                mensaje = when {
+
+                                    error != null -> error
+
+                                    lista.isEmpty() ->
+                                        "La API externa no devolvió productos"
+
+                                    else ->
+                                        "Productos externos encontrados: ${lista.size}"
+                                }
+                            }
+                        },
+                        enabled = !cargando,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(54.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MoradoBoton,
+                            contentColor = Color.White
+                        )
+                    ) {
+
+                        Text(
+                            text = if (cargando && origen == "DummyJSON") {
+                                "Consultando API externa..."
+                            } else {
+                                "Consultar API externa"
+                            },
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                }
+            }
+
+            if (cargando) {
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center
+                ) {
+
+                    CircularProgressIndicator(
+                        color = MoradoBoton
+                    )
+                }
+            }
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = Lavanda
+                )
+            ) {
+
+                Text(
+                    text = mensaje,
+                    modifier = Modifier.padding(16.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextoMorado
+                )
+            }
+
+            if (productos.isNotEmpty()) {
+
+                Text(
+                    text = if (origen == "AWS") {
+                        "Productos desde AWS"
+                    } else {
+                        "Productos desde DummyJSON"
+                    },
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MoradoPrincipal
+                )
+            }
+
+            productos.forEach { producto ->
+
+                TarjetaProductoApi(producto)
+            }
+
+            Spacer(
+                modifier = Modifier.height(8.dp)
             )
         }
 
-        productos.forEach { producto ->
-            TarjetaProductoApi(producto)
-        }
-
         Spacer(
-            modifier = Modifier.height(8.dp)
+            modifier = Modifier.height(12.dp)
         )
 
         OutlinedButton(
@@ -236,6 +351,109 @@ fun PantallaApiProductos(onVolver: () -> Unit) {
             )
         }
     }
+}
+
+private fun consultarProductosExternos(
+    onResultado: (List<ProductoApi>, String?) -> Unit
+) {
+
+    Thread {
+
+        var conexion: HttpURLConnection? = null
+
+        val manejador = Handler(
+            Looper.getMainLooper()
+        )
+
+        try {
+
+            conexion = URL(
+                "https://dummyjson.com/products?limit=6"
+            ).openConnection() as HttpURLConnection
+
+            conexion.requestMethod = "GET"
+            conexion.connectTimeout = 10000
+            conexion.readTimeout = 10000
+
+            conexion.setRequestProperty(
+                "Accept",
+                "application/json"
+            )
+
+            val codigo = conexion.responseCode
+
+            if (codigo != 200) {
+
+                throw Exception(
+                    "La API respondió con error $codigo"
+                )
+            }
+
+            val respuesta = conexion.inputStream
+                .bufferedReader()
+                .use {
+                    it.readText()
+                }
+
+            val datos = JSONObject(respuesta)
+
+            val lista = datos.getJSONArray("products")
+
+            val productos = mutableListOf<ProductoApi>()
+
+            for (i in 0 until lista.length()) {
+
+                val producto = lista.getJSONObject(i)
+
+                productos.add(
+                    ProductoApi(
+                        nombre = producto.getString("title"),
+                        stock = producto.getInt("stock")
+                    )
+                )
+            }
+
+            manejador.post {
+
+                onResultado(productos, null)
+            }
+
+        } catch (e: UnknownHostException) {
+
+            manejador.post {
+
+                onResultado(
+                    emptyList(),
+                    "Sin conexión a internet. Comprueba tu conexión"
+                )
+            }
+
+        } catch (e: SocketTimeoutException) {
+
+            manejador.post {
+
+                onResultado(
+                    emptyList(),
+                    "La API externa tardó demasiado en responder"
+                )
+            }
+
+        } catch (e: Exception) {
+
+            manejador.post {
+
+                onResultado(
+                    emptyList(),
+                    "No se pudo consultar la API externa"
+                )
+            }
+
+        } finally {
+
+            conexion?.disconnect()
+        }
+
+    }.start()
 }
 
 @Composable
