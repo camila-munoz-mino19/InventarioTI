@@ -6,11 +6,15 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -27,6 +31,9 @@ import com.example.inventarioti.screens.PantallaLogin
 import com.example.inventarioti.screens.PantallaMenu
 import com.example.inventarioti.screens.PantallaMovimiento
 import com.example.inventarioti.screens.PantallaProductos
+import com.example.inventarioti.ui.theme.BordeLavanda
+import com.example.inventarioti.ui.theme.Lavanda
+import com.example.inventarioti.ui.theme.MoradoPrincipal
 import com.example.inventarioti.viewmodel.InventarioViewModel
 import org.json.JSONObject
 import java.util.UUID
@@ -72,18 +79,11 @@ private fun guardarMovimientoPendiente(
 
     val datos = JSONObject()
 
-    datos.put(
-        "idMovimiento",
-        movimiento.idMovimiento
-    )
-
+    datos.put("idMovimiento", movimiento.idMovimiento)
     datos.put("sku", movimiento.sku)
     datos.put("tipo", movimiento.tipo)
     datos.put("cantidad", movimiento.cantidad)
-    datos.put(
-        "stockEsperado",
-        movimiento.stockEsperado
-    )
+    datos.put("stockEsperado", movimiento.stockEsperado)
 
     return preferencias.edit()
         .putString(
@@ -211,22 +211,45 @@ fun InventarioApp(modelo: InventarioViewModel) {
             }
         )
 
-        "productos" -> Column(
-            modifier = Modifier.fillMaxSize()
-        ) {
+        "productos" -> {
 
-            TextButton(
-                onClick = {
-                    pantalla = "menu"
-                }
-            ) {
-                Text("Volver al menú")
+            BackHandler {
+                pantalla = "menu"
             }
 
-            Box(
-                modifier = Modifier.weight(1f)
+            Column(
+                modifier = Modifier.fillMaxSize()
             ) {
-                PantallaProductos(modelo.productos)
+
+                Box(
+                    modifier = Modifier.weight(1f)
+                ) {
+                    PantallaProductos(modelo.productos)
+                }
+
+                OutlinedButton(
+                    onClick = {
+                        pantalla = "menu"
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            horizontal = 16.dp,
+                            vertical = 8.dp
+                        )
+                        .height(54.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(
+                        1.dp,
+                        BordeLavanda
+                    ),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = Lavanda,
+                        contentColor = MoradoPrincipal
+                    )
+                ) {
+                    Text("Volver al menú")
+                }
             }
         }
 
@@ -462,24 +485,42 @@ fun InventarioApp(modelo: InventarioViewModel) {
 
             if (modelo.puedeVerHistorial()) {
 
+                BackHandler {
+                    pantalla = "menu"
+                }
+
                 Column(
                     modifier = Modifier.fillMaxSize()
                 ) {
 
-                    TextButton(
-                        onClick = {
-                            pantalla = "menu"
-                        }
-                    ) {
-                        Text("Volver al menú")
-                    }
-
                     Box(
                         modifier = Modifier.weight(1f)
                     ) {
-                        PantallaHistorial(
-                            modelo.movimientos
+                        PantallaHistorial(modelo.movimientos)
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            pantalla = "menu"
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(
+                                horizontal = 16.dp,
+                                vertical = 8.dp
+                            )
+                            .height(54.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(
+                            1.dp,
+                            BordeLavanda
+                        ),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = Lavanda,
+                            contentColor = MoradoPrincipal
                         )
+                    ) {
+                        Text("Volver al menú")
                     }
                 }
 
@@ -495,24 +536,42 @@ fun InventarioApp(modelo: InventarioViewModel) {
 
             if (modelo.puedeVerAlertas()) {
 
+                BackHandler {
+                    pantalla = "menu"
+                }
+
                 Column(
                     modifier = Modifier.fillMaxSize()
                 ) {
 
-                    TextButton(
-                        onClick = {
-                            pantalla = "menu"
-                        }
-                    ) {
-                        Text("Volver al menú")
-                    }
-
                     Box(
                         modifier = Modifier.weight(1f)
                     ) {
-                        PantallaAlertas(
-                            modelo.productos
+                        PantallaAlertas(modelo.productos)
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            pantalla = "menu"
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(
+                                horizontal = 16.dp,
+                                vertical = 8.dp
+                            )
+                            .height(54.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(
+                            1.dp,
+                            BordeLavanda
+                        ),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = Lavanda,
+                            contentColor = MoradoPrincipal
                         )
+                    ) {
+                        Text("Volver al menú")
                     }
                 }
 
@@ -543,3 +602,4 @@ fun InventarioApp(modelo: InventarioViewModel) {
         }
     }
 }
+
