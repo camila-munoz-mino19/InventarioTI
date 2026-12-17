@@ -39,11 +39,11 @@ android {
         compose = true
     }
 
-    testOptions {
-        unitTests.all {
-            it.useJUnitPlatform()
-        }
-    }
+    //testOptions {
+      //  unitTests.all {
+        //    it.useJUnitPlatform()
+     //   }
+ //   }
 }
 
 dependencies {
